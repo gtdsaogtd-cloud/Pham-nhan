@@ -1,11 +1,12 @@
 services:
-  - type: worker
+  - type: web
     name: pham-nhan-discord-bot
     runtime: node
     region: singapore
-    plan: starter
+    plan: free
     buildCommand: npm install
     startCommand: npm start
+    healthCheckPath: /health
     autoDeploy: true
     envVars:
       - key: NODE_VERSION
@@ -13,4 +14,6 @@ services:
       - key: DISCORD_TOKEN
         sync: false
       - key: CLIENT_ID
+        sync: false
+      - key: DISCORD_PUBLIC_KEY
         sync: false
