@@ -1,15 +1,12 @@
 {
   "name": "pham-nhan-discord-bot",
-  "version": "1.0.0",
-  "description": "Discord bot running on Render Background Worker",
+  "version": "1.1.0",
+  "description": "Discord HTTP Interactions bot for Render Free Web Service",
   "main": "index.js",
   "scripts": {
     "start": "node index.js"
   },
   "engines": {
     "node": ">=22 <27"
-  },
-  "dependencies": {
-    "discord.js": "^14.19.3"
   }
 }
