@@ -1,13 +1,14 @@
 # Pham-nhan Discord Bot
 
-Node.js Discord bot deployed as a Render Background Worker.
+Discord.js Gateway bot hosted as a Render Free Web Service, with a lightweight HTTP health endpoint.
 
-## Required environment variables
+## Environment variables
 
-- `DISCORD_TOKEN`: bot token from the Discord Developer Portal.
-- `CLIENT_ID`: Discord application ID.
+- `DISCORD_TOKEN`: Discord bot token.
+- `CLIENT_ID`: Discord application ID, used to register the global `/ping` command.
+- `PORT`: supplied by Render automatically.
 
-Set both values in Render Environment. Do not commit real tokens to GitHub.
+Set secrets in Render Environment. Never commit real tokens to GitHub.
 
 ## Run locally
 
@@ -16,4 +17,9 @@ npm install
 DISCORD_TOKEN=... CLIENT_ID=... npm start
 ```
 
-The starter bot provides the global slash command `/ping`.
+## Health check
+
+- `GET /health` returns HTTP 200 and `{"status":"ok","discord":"connected"}` while the Discord Gateway client is ready.
+- It returns HTTP 503 and `{"status":"degraded","discord":"disconnected"}` when the client is not ready.
+
+The health endpoint does not replace the Discord Gateway connection.
