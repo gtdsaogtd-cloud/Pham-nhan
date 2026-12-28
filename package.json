@@ -1,15 +1,17 @@
 {
   "name": "pham-nhan-discord-bot",
-  "version": "1.2.0",
-  "description": "Discord Gateway bot with Render health endpoint",
+  "version": "1.3.0",
+  "description": "Pham Nhan Discord Gateway bot with interactive spirit pet RPG",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js"
+    "start": "node index.js",
+    "check": "node --check index.js && node --check src/database.js && node --check src/pet-game.js"
   },
   "engines": {
     "node": ">=22 <27"
   },
   "dependencies": {
-    "discord.js": "^14.19.3"
+    "discord.js": "^14.19.3",
+    "pg": "^8.16.3"
   }
 }
