@@ -151,10 +151,19 @@ async function feedPet(userId) {
 async function startBattle(userId) {
   return transaction(async (db) => {
     const active = await db.query(
-      "SELECT id FROM pet_battles WHERE owner_id = $1 AND status = 'active' LIMIT 1",
+      "SELECT * FROM pet_battles WHERE owner_id = $1 AND status = 'active' LIMIT 1 FOR UPDATE",
       [userId]
     );
-    if (active.rows.length) return { error: "BATTLE_EXISTS", battleId: active.rows[0].id };
+    if (active.rows.length) {
+      const existingBattle = active.rows[0];
+      const existingPet = await db.query(
+        "SELECT * FROM pet_creatures WHERE id = $1 AND owner_id = $2",
+        [existingBattle.pet_id, userId]
+      );
+      if (existingPet.rows[0]) {
+        return { battle: existingBattle, pet: existingPet.rows[0], resumed: true };
+      }
+    }
 
     const petResult = await db.query(
       "SELECT * FROM pet_creatures WHERE owner_id = $1 AND is_active = TRUE FOR UPDATE",
