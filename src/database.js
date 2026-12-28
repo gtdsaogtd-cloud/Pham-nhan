@@ -13,7 +13,7 @@ function getPool() {
     const sslEnabled = process.env.DATABASE_SSL === "true";
     pool = new Pool({
       connectionString: process.env.DATABASE_URL,
-      ssl: sslEnabled ? { rejectUnauthorized: false } : undefined,
+      ssl: sslEnabled ? { rejectUnauthorized: true } : undefined,
       max: 5,
       idleTimeoutMillis: 30000,
       connectionTimeoutMillis: 10000
