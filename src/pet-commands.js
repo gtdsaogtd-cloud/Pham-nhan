@@ -93,12 +93,12 @@ function starterEmbed() {
   return embed;
 }
 
-function starterRows() {
+function starterRows(userId) {
   return [
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("petstarter:bach_ho").setLabel("Bạch Hồ").setEmoji("🦊").setStyle(ButtonStyle.Primary),
-      new ButtonBuilder().setCustomId("petstarter:phong_lang").setLabel("Phong Lang").setEmoji("🐺").setStyle(ButtonStyle.Success),
-      new ButtonBuilder().setCustomId("petstarter:huyen_quy").setLabel("Huyền Quy").setEmoji("🐢").setStyle(ButtonStyle.Secondary)
+      new ButtonBuilder().setCustomId("petstarter:" + userId + ":bach_ho").setLabel("Bạch Hồ").setEmoji("🦊").setStyle(ButtonStyle.Primary),
+      new ButtonBuilder().setCustomId("petstarter:" + userId + ":phong_lang").setLabel("Phong Lang").setEmoji("🐺").setStyle(ButtonStyle.Success),
+      new ButtonBuilder().setCustomId("petstarter:" + userId + ":huyen_quy").setLabel("Huyền Quy").setEmoji("🐢").setStyle(ButtonStyle.Secondary)
     )
   ];
 }
@@ -137,7 +137,7 @@ async function handlePetCommand(interaction) {
         if (pet) {
           await interaction.reply({ content: "Bạn đã có linh thú đồng hành. Dùng /pet để xem thông tin.", flags: MessageFlags.Ephemeral });
         } else {
-          await interaction.reply({ embeds: [starterEmbed()], components: starterRows(), flags: MessageFlags.Ephemeral });
+          await interaction.reply({ embeds: [starterEmbed()], components: starterRows(userId), flags: MessageFlags.Ephemeral });
         }
         break;
       }
@@ -211,8 +211,14 @@ async function handlePetButton(interaction) {
 
   try {
     if (id.startsWith("petstarter:")) {
-      const speciesKey = id.split(":")[1];
-      const result = await game.createStarter(interaction.user.id, speciesKey);
+      const parts = id.split(":");
+      const ownerId = parts[1];
+      const speciesKey = parts[2];
+      if (ownerId !== interaction.user.id) {
+        await interaction.reply({ content: "Lựa chọn linh thú này không dành cho bạn.", flags: MessageFlags.Ephemeral });
+        return true;
+      }
+      const result = await game.createStarter(ownerId, speciesKey);
       if (!result.created) {
         await interaction.update({ content: "Bạn đã có linh thú khởi đầu rồi. Dùng /pet để xem.", embeds: [], components: [] });
       } else {
