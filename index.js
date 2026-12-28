@@ -5,7 +5,8 @@ const {
   REST,
   Routes,
   SlashCommandBuilder,
-  MessageFlags
+  MessageFlags,
+  PermissionFlagsBits
 } = require("discord.js");
 const database = require("./src/database");
 const petCommands = require("./src/pet-commands");
@@ -18,11 +19,34 @@ if (!DISCORD_TOKEN || !CLIENT_ID) {
 }
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+const spamCooldowns = new Map();
+const SPAM_COOLDOWN_MS = 60_000;
+const SPAM_INTERVAL_MS = 2_000;
+const MAX_SPAM_COUNT = 5;
 
 const commands = [
   new SlashCommandBuilder()
     .setName("ping")
     .setDescription("Kiểm tra bot có hoạt động không.")
+    .toJSON(),
+  new SlashCommandBuilder()
+    .setName("spam")
+    .setDescription("Gửi một số tin nhắn thử nghiệm trong kênh hiện tại.")
+    .addStringOption(option =>
+      option
+        .setName("noidung")
+        .setDescription("Nội dung tin nhắn (không ping thành viên).")
+        .setRequired(true)
+        .setMaxLength(1800)
+    )
+    .addIntegerOption(option =>
+      option
+        .setName("solan")
+        .setDescription("Số lần gửi, tối đa 5.")
+        .setRequired(true)
+        .setMinValue(1)
+        .setMaxValue(MAX_SPAM_COUNT)
+    )
     .toJSON(),
   ...petCommands.commands
 ];
@@ -30,7 +54,72 @@ const commands = [
 async function registerCommands() {
   const rest = new REST({ version: "10" }).setToken(DISCORD_TOKEN);
   await rest.put(Routes.applicationCommands(CLIENT_ID), { body: commands });
-  console.log("Slash commands registered: /ping and Linh Thu commands.");
+  console.log("Slash commands registered: /ping, /spam and Linh Thu commands.");
+}
+
+async function handleSpamCommand(interaction) {
+  if (!interaction.inGuild()) {
+    await interaction.reply({
+      content: "Lệnh này chỉ dùng được trong máy chủ Discord.",
+      flags: MessageFlags.Ephemeral
+    });
+    return;
+  }
+
+  if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageMessages)) {
+    await interaction.reply({
+      content: "Bạn cần quyền Quản lý tin nhắn để dùng lệnh này.",
+      flags: MessageFlags.Ephemeral
+    });
+    return;
+  }
+
+  const content = interaction.options.getString("noidung", true).trim();
+  const count = interaction.options.getInteger("solan", true);
+  if (!content) {
+    await interaction.reply({
+      content: "Nội dung tin nhắn không được để trống.",
+      flags: MessageFlags.Ephemeral
+    });
+    return;
+  }
+
+  const cooldownKey = `${interaction.guildId}:${interaction.user.id}`;
+  const now = Date.now();
+  const lastUsed = spamCooldowns.get(cooldownKey) || 0;
+  const remaining = SPAM_COOLDOWN_MS - (now - lastUsed);
+  if (remaining > 0) {
+    await interaction.reply({
+      content: `Vui lòng chờ ${Math.ceil(remaining / 1000)} giây trước khi dùng lại.`,
+      flags: MessageFlags.Ephemeral
+    });
+    return;
+  }
+
+  spamCooldowns.set(cooldownKey, now);
+  await interaction.reply({
+    content: `Đang gửi ${count} tin nhắn trong kênh này. Mỗi tin cách nhau 2 giây; lượt gửi có thể dừng nếu bot mất quyền.`,
+    flags: MessageFlags.Ephemeral
+  });
+
+  for (let i = 0; i < count; i += 1) {
+    try {
+      await interaction.channel.send({
+        content,
+        allowedMentions: { parse: [] }
+      });
+    } catch (error) {
+      console.error("Spam command send failed:", error.message);
+      await interaction.followUp({
+        content: `Đã dừng sau ${i}/${count} tin nhắn do lỗi gửi tin.`,
+        flags: MessageFlags.Ephemeral
+      }).catch(() => {});
+      break;
+    }
+    if (i < count - 1) {
+      await new Promise(resolve => setTimeout(resolve, SPAM_INTERVAL_MS));
+    }
+  }
 }
 
 function sendHealth(response) {
@@ -71,6 +160,10 @@ client.on("interactionCreate", async (interaction) => {
     if (interaction.isChatInputCommand()) {
       if (interaction.commandName === "ping") {
         await interaction.reply({ content: "Pong! Bot đang hoạt động.", flags: MessageFlags.Ephemeral });
+        return;
+      }
+      if (interaction.commandName === "spam") {
+        await handleSpamCommand(interaction);
         return;
       }
       await petCommands.handlePetCommand(interaction);
