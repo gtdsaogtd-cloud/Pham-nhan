@@ -259,8 +259,8 @@ async function takeBattleTurn(userId, battleId, action) {
 
     const updated = await db.query(
       `UPDATE pet_battles
-       SET enemy_hp = $2, pet_hp = $3, turn = turn + 1, status = $4,
-           finished_at = CASE WHEN $4 = 'active' THEN NULL ELSE NOW() END
+       SET enemy_hp = $2, pet_hp = $3, turn = turn + 1, status = $4::varchar,
+           finished_at = CASE WHEN $4::varchar = 'active' THEN NULL ELSE NOW() END
        WHERE id = $1 RETURNING *`,
       [battle.id, enemyHp, petHp, status]
     );
